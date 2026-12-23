@@ -1,7 +1,7 @@
-import { Transform } from 'class-transformer';
 import { BsDate } from '../bs-date.js';
 import { BikramSambatError } from '../errors.js';
 import { DEFAULT_PATTERN } from '../format.js';
+import { transformText } from './transform-text.js';
 
 /** Options for `@ToBsDate()`. */
 export interface ToBsDateOptions {
@@ -29,33 +29,16 @@ export interface ToBsDateOptions {
  */
 export function ToBsDate(options: ToBsDateOptions = {}): PropertyDecorator {
   const pattern = options.pattern ?? DEFAULT_PATTERN;
-
-  const parse = (raw: unknown): unknown => {
-    if (Array.isArray(raw)) return raw.map(parse);
-    if (typeof raw !== 'string') return raw;
-    try {
-      return BsDate.parse(raw, pattern);
-    } catch (error) {
-      if (error instanceof BikramSambatError) return raw;
-      throw error;
-    }
-  };
-  const serialize = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(serialize);
-    return value instanceof BsDate ? value.format(pattern) : value;
-  };
-
-  // Read `value`, not `obj[key]`: `key` is the property's name, but with
-  // `@Expose({ name })` the input has the exposed name instead. Strings reach
-  // `value` unchanged, even with `enableImplicitConversion`.
-  const toClass = Transform(({ value }) => parse(value), {
-    toClassOnly: true,
+  return transformText({
+    parse: (text) => {
+      try {
+        return BsDate.parse(text, pattern);
+      } catch (error) {
+        if (error instanceof BikramSambatError) return text;
+        throw error;
+      }
+    },
+    serialize: (value) =>
+      value instanceof BsDate ? value.format(pattern) : value,
   });
-  const toPlain = Transform(({ value }) => serialize(value), {
-    toPlainOnly: true,
-  });
-  return (target, propertyKey) => {
-    toClass(target, propertyKey);
-    toPlain(target, propertyKey);
-  };
 }

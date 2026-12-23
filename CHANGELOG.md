@@ -16,6 +16,11 @@ All notable changes to this project are recorded here. The format follows
 - `@ToBsDate()` and `@ToFiscalYear()` lost the value of a field renamed with
   `@Expose({ name })`. A required field failed validation, and an optional
   one was silently dropped.
+- An object where a date or fiscal year is expected, such as `{ "from": {} }`,
+  now fails validation in a field with `@ToBsDate()` or `@ToFiscalYear()`.
+  With `enableImplicitConversion` it caused a 500 error.
+- `@ToBsDate()` keeps a value that is already a `BsDate`, so
+  `instanceToInstance` works on such a class. It threw a `TypeError`.
 - `fiscalYearOf` and `FiscalYear.containing` ignored `{ strict: true }` when
   given a `BsDate`. They now throw `ProjectedDateError` if it is projected.
 - `BsDate.parse` and `FiscalYear.parse` throw `DateParseError`, and
@@ -28,7 +33,9 @@ All notable changes to this project are recorded here. The format follows
 
 - The Release workflow stages each version on npm, with provenance, and the
   maintainer approves it with two-factor authentication before it is
-  published.
+  published. Only the job that stages the finished tarball can authenticate
+  to npm; the tests and dependencies run without that permission.
+- CI also tests the built package, and the NestJS helpers on NestJS 10 and 12.
 
 ## [0.2.0] - 2026-11-16
 

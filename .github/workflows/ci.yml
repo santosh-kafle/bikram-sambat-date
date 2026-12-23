@@ -18,8 +18,10 @@ jobs:
         # Node 22 and 24 are LTS; 26 is current. package.json requires >=22.
         node: [22, 24, 26]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -31,3 +33,36 @@ jobs:
       - run: npm run build
       # publint and are-the-types-wrong on the packed tarball.
       - run: npm run check:package
+      # The built package itself, as ESM and CommonJS.
+      - run: npm run test:package
+
+  nestjs:
+    name: NestJS ${{ matrix.nestjs }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and newest majors the peer dependencies allow. The test
+        # job covers the one in package-lock.json, NestJS 11.
+        include:
+          - nestjs: 10
+            class-validator: '0.14'
+          - nestjs: 12
+            class-validator: '0.15'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: >-
+          npm install --no-save
+          @nestjs/common@${{ matrix.nestjs }}
+          class-validator@${{ matrix.class-validator }}
+      - run: npm run typecheck
+      - run: npx vitest run test/nestjs.test.ts
+      - run: npm run build
+      - run: npm run test:package

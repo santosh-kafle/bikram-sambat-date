@@ -82,7 +82,8 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run data:check && npm test",
     "prepublishOnly": "npm run check && npm run build",
     "data:check": "tsx scripts/build-calendar.ts --check && tsx scripts/calibrate.ts --check",
-    "check:package": "publint && attw --pack ."
+    "check:package": "publint && attw --pack .",
+    "test:package": "node scripts/smoke-test.mjs"
   },
   "peerDependencies": {
     "@nestjs/common": ">=10.0.0",

@@ -38,6 +38,8 @@ src/
     is-bs-date.ts           @IsBsDate(), isBsDate
     to-bs-date.ts           @ToBsDate()
     parse-bs-date.pipe.ts   ParseBsDatePipe
+    *-fiscal-year*.ts       the same three for fiscal years
+    transform-text.ts       what the two transform decorators share
   errors.ts                 BikramSambatError and subclasses
   core/
     gregorian.ts            Gregorian ↔ day number, weekday
@@ -49,6 +51,7 @@ scripts/
   build-calendar.ts         writes the table: published years, then projected
   calibrate.ts              scores the projection, writes data/ACCURACY.md
   fetch-hamropatro.ts       refreshes the Hamro Patro reference
+  smoke-test.mjs            checks the built package, as ESM and CommonJS
   lib/verified-table.ts     decides and checks the published years
   astro/                    Sūrya Siddhānta engine (build time only)
     surya-siddhanta.ts      the Sun's true sidereal longitude

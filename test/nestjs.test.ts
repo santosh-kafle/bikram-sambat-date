@@ -1,6 +1,11 @@
 import 'reflect-metadata';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { Expose, instanceToPlain, plainToInstance } from 'class-transformer';
+import {
+  Expose,
+  instanceToInstance,
+  instanceToPlain,
+  plainToInstance,
+} from 'class-transformer';
 import { IsOptional, validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { BsDate, FiscalYear } from '../src/index.js';
@@ -160,6 +165,75 @@ describe('@ToBsDate with ValidationPipe', () => {
       to: '2083-04-01',
       days: ['2083-04-01'],
     });
+  });
+});
+
+describe('objects where a string is expected', () => {
+  class RangeDto {
+    @IsOptional()
+    @ToBsDate()
+    @IsBsDate()
+    from?: BsDate;
+
+    @Expose({ name: 'to_date' })
+    @IsOptional()
+    @ToBsDate()
+    @IsBsDate()
+    to?: BsDate;
+
+    @IsOptional()
+    @ToFiscalYear()
+    @IsFiscalYear()
+    fy?: FiscalYear;
+
+    @IsOptional()
+    @ToBsDate()
+    @IsBsDate({}, { each: true })
+    days?: BsDate[];
+  }
+  declareType(RangeDto.prototype, 'from', BsDate);
+  declareType(RangeDto.prototype, 'to', BsDate);
+  declareType(RangeDto.prototype, 'fy', FiscalYear);
+  declareType(RangeDto.prototype, 'days', Array);
+
+  it.each([true, false])(
+    'answers 400, not 500 (enableImplicitConversion: %s)',
+    async (enableImplicitConversion) => {
+      const pipe = new ValidationPipe({
+        transform: true,
+        transformOptions: { enableImplicitConversion },
+      });
+      for (const body of [
+        { from: {} },
+        { from: { year: 2083, month: 4, day: 1 } },
+        { from: { toString: 1, valueOf: 1 } },
+        { from: [{}] },
+        // A repeated query parameter, where one value is expected.
+        { from: ['2083-04-01', '2083-04-02'] },
+        { to_date: {} },
+        { fy: {} },
+        { fy: ['2083/84', '2084/85'] },
+        { days: [{}] },
+        { days: {} },
+      ]) {
+        await expect(
+          pipe.transform(body, { type: 'body', metatype: RangeDto }),
+          JSON.stringify(body),
+        ).rejects.toThrow(BadRequestException);
+      }
+    },
+  );
+
+  it('keeps values that are already BsDate', () => {
+    const from = BsDate.of(2083, 4, 1);
+    const dto = plainToInstance(RangeDto, { from, days: [from] });
+    expect(dto.from).toBe(from);
+    expect(dto.days).toEqual([from]);
+    expect(dto.days?.[0]).toBe(from);
+
+    const copy = instanceToInstance(dto);
+    expect(copy.from).toBe(from);
+    expect(copy.days?.[0]).toBe(from);
   });
 });
 

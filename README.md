@@ -284,6 +284,7 @@ npm run check          # typecheck, lint, format, data up to date, tests
 npm run test:tz        # tests under several time zones
 npm run build          # dist/: ESM, CommonJS and type definitions
 npm run check:package  # publint and are-the-types-wrong
+npm run test:package   # smoke test of the built package
 npm run data:build     # rebuild the calendar table from data/
 npm run data:calibrate # score the projection against published years
 ```

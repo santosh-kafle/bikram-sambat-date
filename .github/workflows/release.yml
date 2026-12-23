@@ -6,29 +6,32 @@ name: Release
 # package. The version goes live only when the owner approves it with 2FA.
 # The GitHub release is created as a draft, to publish after that approval.
 # See RELEASING.md.
+#
+# Each job has only the permission it needs. Dependencies and tests run in
+# the build job, which can neither authenticate to npm nor write to the
+# repository.
 
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write # create the GitHub release
-  id-token: write # npm trusted publishing
+permissions: {}
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency cache: nothing another workflow run saved should reach
+      # a release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-          cache: npm
-      # Trusted publishing needs npm 11.5.1 or newer, and `npm stage` a newer
-      # one still. Fail here, not after the tests, if the command is missing.
-      - run: npm install -g npm@latest
-      - run: npm stage --help > /dev/null
+          package-manager-cache: false
 
       - name: Check the tag matches package.json
         run: |
@@ -39,23 +42,63 @@ jobs:
           fi
 
       - run: npm ci
+      - run: npm run check
       - run: npm run test:tz
       - run: npm run build
       - run: npm run check:package
-      # The trusted publisher only allows staging. prepublishOnly runs
-      # `npm run check` and the build again first.
-      - run: npm stage publish
+      - run: npm run test:package
 
-      - name: Draft the GitHub release from the changelog
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Pack the tarball and extract the release notes
         run: |
+          mkdir release
+          npm pack --ignore-scripts --pack-destination release
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '
             index($0, "## [" v "]") == 1 { found = 1; next }
             found && /^## \[/ { exit }
             found && /^\[[^]]+\]: / { exit }
             found
-          ' CHANGELOG.md > release-notes.md
+          ' CHANGELOG.md > release/notes.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # Node 24's own npm may be too old for `npm stage`. Pinned, because this
+      # job can authenticate to npm.
+      - run: npm install --global --ignore-scripts npm@12.2.3
+      # The trusted publisher only allows staging.
+      - run: npm stage publish ./bikram-sambat-date-*.tgz
+
+  draft-release:
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Draft the GitHub release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-            --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+            --title "$GITHUB_REF_NAME" --notes-file notes.md

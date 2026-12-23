@@ -1,6 +1,6 @@
-import { Transform } from 'class-transformer';
 import { BikramSambatError } from '../errors.js';
 import { FiscalYear } from '../fiscal-year.js';
+import { transformText } from './transform-text.js';
 
 /**
  * class-transformer decorator: turns a label such as `2083/84` into a
@@ -21,31 +21,15 @@ import { FiscalYear } from '../fiscal-year.js';
  * ```
  */
 export function ToFiscalYear(): PropertyDecorator {
-  const parse = (raw: unknown): unknown => {
-    if (Array.isArray(raw)) return raw.map(parse);
-    if (typeof raw !== 'string') return raw;
-    try {
-      return FiscalYear.parse(raw);
-    } catch (error) {
-      if (error instanceof BikramSambatError) return raw;
-      throw error;
-    }
-  };
-  const serialize = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(serialize);
-    return value instanceof FiscalYear ? value.label : value;
-  };
-
-  // Read `value`, not `obj[key]`, as @ToBsDate() does: with
-  // `@Expose({ name })` the input has the exposed name, not `key`.
-  const toClass = Transform(({ value }) => parse(value), {
-    toClassOnly: true,
+  return transformText({
+    parse: (text) => {
+      try {
+        return FiscalYear.parse(text);
+      } catch (error) {
+        if (error instanceof BikramSambatError) return text;
+        throw error;
+      }
+    },
+    serialize: (value) => (value instanceof FiscalYear ? value.label : value),
   });
-  const toPlain = Transform(({ value }) => serialize(value), {
-    toPlainOnly: true,
-  });
-  return (target, propertyKey) => {
-    toClass(target, propertyKey);
-    toPlain(target, propertyKey);
-  };
 }

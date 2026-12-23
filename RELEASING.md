@@ -11,6 +11,7 @@
    npm run test:tz        # tests in three time zones
    npm run build
    npm run check:package  # publint and are-the-types-wrong
+   npm run test:package   # smoke test of the built package
    ```
 
 3. **Choose the version** by [Semantic Versioning](https://semver.org/).
@@ -49,9 +50,10 @@
    checks that the tag's `package.json` has the new version.
 
    The tag starts the **Release** workflow (`.github/workflows/release.yml`).
-   It checks that the tag matches `package.json`, runs every check, and
-   stages the package on npm with provenance. It also drafts the GitHub
-   release with the changelog section as its notes. Follow it under the
+   It has three jobs. **build** checks that the tag matches `package.json`,
+   runs every check and packs the tarball. **stage** stages that tarball on
+   npm with provenance. **draft-release** drafts the GitHub release with the
+   changelog section as its notes. Follow it under the
    repository's **Actions** tab, or with `gh run watch`.
 
 8. **Approve the staged version.** It is not public until you do:
@@ -123,8 +125,16 @@ instead of a token. npm has to be told to trust it, once:
    access**, choose **Require two-factor authentication and disallow
    tokens**, so no token, leaked or not, can publish the package.
 
-If the workflow's publish step fails with `E404 Not Found - PUT`, npm did
+If the workflow's stage job fails with `E404 Not Found - PUT`, npm did
 not accept the workflow as a trusted publisher: check the fields above.
+
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens weekly pull requests for the
+development dependencies and the GitHub Actions. Actions are pinned to
+commit SHAs, with the version in a comment; Dependabot updates both. The npm
+version in the **stage** job is pinned by hand, because Dependabot does not
+update it.
 
 ## Every year: publishing a new calendar year
 
