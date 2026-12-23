@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 ### Added
 
 - `FiscalYear.parse`, and with it `@IsFiscalYear()`, `@ToFiscalYear()` and
@@ -135,6 +137,7 @@ First release.
   - No runtime dependencies; the core is about 10 KB gzipped.
   - Requires Node.js 22 or newer.
 
-[Unreleased]: https://github.com/santosh-kafle/bikram-sambat-date/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/santosh-kafle/bikram-sambat-date/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/santosh-kafle/bikram-sambat-date/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/santosh-kafle/bikram-sambat-date/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/santosh-kafle/bikram-sambat-date/releases/tag/v0.1.0
