@@ -196,6 +196,14 @@ describe('parse', () => {
     ).toBe(true);
   });
 
+  it('rejects input that is not a string', () => {
+    for (const bad of [null, undefined, 20830401, {}]) {
+      expect(() => BsDate.parse(bad as never), String(bad)).toThrow(
+        DateParseError,
+      );
+    }
+  });
+
   it('rejects patterns it cannot parse with', () => {
     expect(() => BsDate.parse('83-04-01', 'YY-MM-DD')).toThrow(DateParseError);
     expect(() => BsDate.parse('2083-04', 'YYYY-MM')).toThrow(DateParseError);

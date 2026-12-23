@@ -117,6 +117,20 @@ describe('FiscalYear', () => {
     }
   });
 
+  it('parses Devanagari digits', () => {
+    expect(FiscalYear.parse('२०८३/८४').label).toBe('2083/84');
+    expect(FiscalYear.parse('२०८३/२०८४').label).toBe('2083/84');
+    expect(() => FiscalYear.parse('२०८३/८५')).toThrow(DateParseError);
+  });
+
+  it('rejects labels that are not strings', () => {
+    for (const bad of [null, undefined, 2083, {}]) {
+      expect(() => FiscalYear.parse(bad as never), String(bad)).toThrow(
+        DateParseError,
+      );
+    }
+  });
+
   it('serializes as its label', () => {
     expect(String(FiscalYear.of(2083))).toBe('2083/84');
     expect(JSON.stringify({ fy: FiscalYear.of(2083) })).toBe(
@@ -137,6 +151,16 @@ describe('FiscalYear', () => {
     expect(() => FiscalYear.containing(BsDate.of(1975, 1, 1))).toThrow(
       DateOutOfRangeError,
     );
+  });
+
+  it('applies strict mode to a BsDate', () => {
+    const strict = { strict: true };
+    expect(() => fiscalYearOf(BsDate.of(2090, 1, 1), strict)).toThrow(
+      ProjectedDateError,
+    );
+    expect(fiscalYearOf(BsDate.of(2090, 1, 1)).label).toBe('2089/90');
+    // The date is published, though its fiscal year ends in a later year.
+    expect(fiscalYearOf(BsDate.of(2083, 12, 1), strict).label).toBe('2083/84');
   });
 
   it('passes strict mode on to instants', () => {

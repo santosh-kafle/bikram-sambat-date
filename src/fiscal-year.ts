@@ -1,10 +1,17 @@
 import { BsDate, type ConversionOptions } from './bs-date.js';
-import { BS_MAX_YEAR, BS_MIN_YEAR, daysInBsMonth } from './core/table.js';
+import {
+  assertPublishedYear,
+  BS_MAX_YEAR,
+  BS_MIN_YEAR,
+  daysInBsMonth,
+} from './core/table.js';
 import {
   DateOutOfRangeError,
   DateParseError,
   InvalidDateError,
 } from './errors.js';
+import { assertString } from './format.js';
+import { toAsciiDigits } from './locale.js';
 
 /** Shrawan, the first month of the fiscal year. */
 const SHRAWAN = 4;
@@ -17,8 +24,11 @@ const labelOf = (startYear: number) =>
 const toBsDate = (
   date: BsDate | Date | number,
   options: ConversionOptions,
-): BsDate =>
-  date instanceof BsDate ? date : BsDate.fromInstant(date, options);
+): BsDate => {
+  if (!(date instanceof BsDate)) return BsDate.fromInstant(date, options);
+  if (options.strict) assertPublishedYear(date.year);
+  return date;
+};
 
 /**
  * A Nepali fiscal year (_arthik barsa_). It runs from 1 Shrawan to the last
@@ -34,6 +44,11 @@ const toBsDate = (
  * supported range.
  */
 export class FiscalYear {
+  /** The class name. Set here because bundling would make it `_FiscalYear`. */
+  static get name(): string {
+    return 'FiscalYear';
+  }
+
   /** The BS year the fiscal year starts in, such as 2083. */
   readonly startYear: number;
   /** The BS year it ends in, `startYear + 1`. */
@@ -79,14 +94,16 @@ export class FiscalYear {
   }
 
   /**
-   * The fiscal year with a label such as `2083/84` or `2083/2084`.
+   * The fiscal year with a label such as `2083/84` or `2083/2084`. Digits
+   * may be ASCII or Devanagari.
    *
    * @throws {DateParseError} if the label is not in either form, or its two
    *   years are not consecutive.
    * @throws {DateOutOfRangeError} if it is outside the supported range.
    */
   static parse(label: string): FiscalYear {
-    const match = /^(\d{4})\/(\d{2}|\d{4})$/.exec(label.trim());
+    assertString(label);
+    const match = /^(\d{4})\/(\d{2}|\d{4})$/.exec(toAsciiDigits(label.trim()));
     if (!match) {
       throw new DateParseError(
         `Not a fiscal year label: '${label}' (expected e.g. 2083/84)`,
@@ -111,8 +128,8 @@ export class FiscalYear {
    *
    * @throws {DateOutOfRangeError} if the fiscal year is outside the
    *   supported range.
-   * @throws {ProjectedDateError} with `{ strict: true }`, if an instant falls
-   *   in a projected year.
+   * @throws {ProjectedDateError} with `{ strict: true }`, if the date falls in
+   *   a projected year. The fiscal year itself may still end in one.
    */
   static containing(
     date: BsDate | Date | number,

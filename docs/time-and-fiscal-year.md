@@ -77,7 +77,8 @@ JSON.stringify({ fy }); // '{"fy":"2083/84"}'
   time. A fiscal year therefore starts at midnight on 1 Shrawan in
   Kathmandu.
 - Labels use two digits for the end year and wrap at the century:
-  `2099/00`. `FiscalYear.parse` also accepts `2083/2084`. It throws
+  `2099/00`. `FiscalYear.parse` also accepts `2083/2084`, and Devanagari
+  digits (`२०८३/८४`). It throws
   `DateParseError` for anything else, including years that are not
   consecutive.
 - Fiscal years 1975/76 to 2199/00 are supported. Outside that range a fiscal
@@ -85,6 +86,6 @@ JSON.stringify({ fy }); // '{"fy":"2083/84"}'
   `DateOutOfRangeError`.
 - The current fiscal year usually ends in a projected year (2083/84 ends in
   Asar 2084), so its `lastDay` can have a `confidence` other than
-  `published`. Pass `{ strict: true }` when reading an instant to reject
-  projected dates. A `FiscalYear` itself is never strict, so it can always
+  `published`. Pass `{ strict: true }` to `fiscalYearOf` or
+  `FiscalYear.containing` to reject a projected date. A `FiscalYear` itself is never strict, so it can always
   span the current year.

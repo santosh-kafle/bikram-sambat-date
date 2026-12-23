@@ -7,6 +7,7 @@ import {
 } from './core/gregorian.js';
 import { dayNumberAtInstant, startOfDayInstant } from './core/kathmandu.js';
 import {
+  assertPublishedYear,
   BS_LAST_PUBLISHED_YEAR,
   bsToDayNumber,
   type DateConfidence,
@@ -15,11 +16,7 @@ import {
   daysInBsYear,
   monthConfidence,
 } from './core/table.js';
-import {
-  DateParseError,
-  InvalidDateError,
-  ProjectedDateError,
-} from './errors.js';
+import { DateParseError, InvalidDateError } from './errors.js';
 import {
   DEFAULT_PATTERN,
   formatFields,
@@ -57,6 +54,11 @@ export interface ConversionOptions {
  * ```
  */
 export class BsDate {
+  /** The class name. Set here because bundling would make it `_BsDate`. */
+  static get name(): string {
+    return 'BsDate';
+  }
+
   /** The BS year, such as 2083. */
   readonly year: number;
   /** The BS month, 1–12; Baisakh is 1. */
@@ -67,11 +69,7 @@ export class BsDate {
 
   private constructor(dayNumber: number, options: ConversionOptions) {
     const { year, month, day } = dayNumberToBs(dayNumber);
-    if (options.strict && year > BS_LAST_PUBLISHED_YEAR) {
-      throw new ProjectedDateError(
-        `${year} BS is projected; published calendars end with ${BS_LAST_PUBLISHED_YEAR}`,
-      );
-    }
+    if (options.strict) assertPublishedYear(year);
     this.year = year;
     this.month = month;
     this.day = day;
@@ -121,8 +119,8 @@ export class BsDate {
    * 1 Shrawan 2083.
    *
    * @param instant a `Date`, or milliseconds since the Unix epoch.
-   * @throws {InvalidDateError} if `instant` is an invalid `Date` or not a
-   *   finite number.
+   * @throws {InvalidDateError} if `instant` is an invalid `Date`, not a
+   *   finite number, or something else, such as a string.
    * @throws {DateOutOfRangeError} if the date is outside the supported range.
    * @throws {ProjectedDateError} with `{ strict: true }`, if the date falls
    *   in a projected year.
@@ -131,8 +129,12 @@ export class BsDate {
     instant: Date | number,
     options: ConversionOptions = {},
   ): BsDate {
-    const epochMs = typeof instant === 'number' ? instant : instant.getTime();
-    if (!Number.isFinite(epochMs)) {
+    // Untyped callers can pass anything, such as a date string or null.
+    const epochMs: unknown =
+      typeof instant === 'number'
+        ? instant
+        : (instant as Partial<Date> | null | undefined)?.getTime?.();
+    if (typeof epochMs !== 'number' || !Number.isFinite(epochMs)) {
       throw new InvalidDateError(`Not a valid instant: ${String(instant)}`);
     }
     return new BsDate(dayNumberAtInstant(epochMs), options);
@@ -156,7 +158,7 @@ export class BsDate {
    *
    * @param pattern defaults to `YYYY-MM-DD`.
    * @throws {DateParseError} if the string does not match the pattern, or
-   *   names a weekday the date does not fall on.
+   *   names a weekday the date does not fall on, or `text` is not a string.
    * @throws {InvalidDateError} if it matches but the date does not exist,
    *   such as 2083-01-32.
    * @throws {DateOutOfRangeError} if the year is outside the supported range.

@@ -74,12 +74,12 @@ It is strict about structure and forgiving about spelling:
 The pattern needs a year (`YYYY`), month and day. `YY` cannot be parsed,
 because its century would be a guess.
 
-| Error                 | When                                                                  |
-| --------------------- | --------------------------------------------------------------------- |
-| `DateParseError`      | The string does not match the pattern, or names the wrong weekday.    |
-| `InvalidDateError`    | It matches, but the date does not exist, such as `2083-01-32`.        |
-| `DateOutOfRangeError` | The year is outside the supported range.                              |
-| `ProjectedDateError`  | With `{ strict: true }`, the year is projected rather than published. |
+| Error                 | When                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `DateParseError`      | The string does not match the pattern, or names the wrong weekday, or the input is not a string. |
+| `InvalidDateError`    | It matches, but the date does not exist, such as `2083-01-32`.                                   |
+| `DateOutOfRangeError` | The year is outside the supported range.                                                         |
+| `ProjectedDateError`  | With `{ strict: true }`, the year is projected rather than published.                            |
 
 All four extend `BikramSambatError`. An API can therefore answer a bad date
 with a 400 by catching just that class.

@@ -6,6 +6,24 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `FiscalYear.parse`, and with it `@IsFiscalYear()`, `@ToFiscalYear()` and
+  `ParseFiscalYearPipe`, accept Devanagari digits, such as `२०८३/८४`.
+
+### Fixed
+
+- `@ToBsDate()` and `@ToFiscalYear()` lost the value of a field renamed with
+  `@Expose({ name })`. A required field failed validation, and an optional
+  one was silently dropped.
+- `fiscalYearOf` and `FiscalYear.containing` ignored `{ strict: true }` when
+  given a `BsDate`. They now throw `ProjectedDateError` if it is projected.
+- `BsDate.parse` and `FiscalYear.parse` throw `DateParseError`, and
+  `BsDate.fromInstant` throws `InvalidDateError`, for input of the wrong
+  type, such as `null`. They threw a plain `TypeError`.
+- `BsDate` and `FiscalYear` values were logged as `_BsDate` and
+  `_FiscalYear`.
+
 ### Changed
 
 - The Release workflow stages each version on npm, with provenance, and the

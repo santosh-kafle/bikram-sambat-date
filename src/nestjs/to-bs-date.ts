@@ -45,13 +45,12 @@ export function ToBsDate(options: ToBsDateOptions = {}): PropertyDecorator {
     return value instanceof BsDate ? value.format(pattern) : value;
   };
 
-  // Read the untouched input from `obj`, not `value`: with
-  // `enableImplicitConversion`, class-transformer has already tried to turn
-  // `value` into the property's declared type.
-  const toClass = Transform(
-    ({ key, obj }) => parse((obj as Record<string, unknown>)[key]),
-    { toClassOnly: true },
-  );
+  // Read `value`, not `obj[key]`: `key` is the property's name, but with
+  // `@Expose({ name })` the input has the exposed name instead. Strings reach
+  // `value` unchanged, even with `enableImplicitConversion`.
+  const toClass = Transform(({ value }) => parse(value), {
+    toClassOnly: true,
+  });
   const toPlain = Transform(({ value }) => serialize(value), {
     toPlainOnly: true,
   });

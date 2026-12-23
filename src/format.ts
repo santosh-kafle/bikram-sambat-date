@@ -143,6 +143,18 @@ const PARSE_TOKENS: Record<string, { field: Field; pattern: () => string }> = {
 };
 
 /**
+ * Throws `DateParseError` unless `text` is a string. The types already say
+ * so, but untyped callers can pass anything.
+ */
+export function assertString(text: unknown): asserts text is string {
+  if (typeof text !== 'string') {
+    throw new DateParseError(
+      `Expected a string to parse, got ${text === null ? 'null' : typeof text}`,
+    );
+  }
+}
+
+/**
  * Reads date fields from a string with a pattern. Digits may be ASCII or
  * Devanagari, month and weekday names may use any known spelling in any
  * case, and spaces in the pattern match any run of whitespace. Does not
@@ -152,6 +164,7 @@ const PARSE_TOKENS: Record<string, { field: Field; pattern: () => string }> = {
  *   cannot be parsed with.
  */
 export function parseFields(text: string, pattern: string): ParsedFields {
+  assertString(text);
   const fields: Field[] = [];
   let source = '';
   let last = 0;

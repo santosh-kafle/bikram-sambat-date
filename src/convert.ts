@@ -1,13 +1,13 @@
 import { BsDate, type ConversionOptions } from './bs-date.js';
 import { type AdDate, dayNumberToGregorian } from './core/gregorian.js';
 import {
+  assertPublishedYear,
   BS_LAST_PUBLISHED_YEAR,
   BS_MAX_YEAR,
   BS_MIN_YEAR,
   bsToDayNumber,
   tableDayNumberRange,
 } from './core/table.js';
-import { ProjectedDateError } from './errors.js';
 
 /** A BS date as plain fields. `month` is 1–12 (Baisakh is 1). */
 export interface BsDateFields {
@@ -49,11 +49,7 @@ export function bsToAd(
   options: ConversionOptions = {},
 ): AdDate {
   const dayNumber = bsToDayNumber(bs.year, bs.month, bs.day);
-  if (options.strict && bs.year > BS_LAST_PUBLISHED_YEAR) {
-    throw new ProjectedDateError(
-      `${bs.year} BS is projected; published calendars end with ${BS_LAST_PUBLISHED_YEAR}`,
-    );
-  }
+  if (options.strict) assertPublishedYear(bs.year);
   return dayNumberToGregorian(dayNumber);
 }
 

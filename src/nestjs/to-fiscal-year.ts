@@ -36,12 +36,11 @@ export function ToFiscalYear(): PropertyDecorator {
     return value instanceof FiscalYear ? value.label : value;
   };
 
-  // Read the untouched input from `obj`, as @ToBsDate() does: with
-  // `enableImplicitConversion`, `value` has already been converted.
-  const toClass = Transform(
-    ({ key, obj }) => parse((obj as Record<string, unknown>)[key]),
-    { toClassOnly: true },
-  );
+  // Read `value`, not `obj[key]`, as @ToBsDate() does: with
+  // `@Expose({ name })` the input has the exposed name, not `key`.
+  const toClass = Transform(({ value }) => parse(value), {
+    toClassOnly: true,
+  });
   const toPlain = Transform(({ value }) => serialize(value), {
     toPlainOnly: true,
   });

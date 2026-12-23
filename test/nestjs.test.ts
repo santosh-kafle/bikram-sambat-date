@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { instanceToPlain, plainToInstance } from 'class-transformer';
+import { Expose, instanceToPlain, plainToInstance } from 'class-transformer';
 import { IsOptional, validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { BsDate, FiscalYear } from '../src/index.js';
@@ -163,6 +163,56 @@ describe('@ToBsDate with ValidationPipe', () => {
   });
 });
 
+describe('fields renamed with @Expose({ name })', () => {
+  class RenamedDto {
+    @Expose({ name: 'to_date' })
+    @IsOptional()
+    @ToBsDate()
+    @IsBsDate()
+    to?: BsDate;
+
+    @Expose({ name: 'fiscal_year' })
+    @IsOptional()
+    @ToFiscalYear()
+    @IsFiscalYear()
+    fy?: FiscalYear;
+  }
+  declareType(RenamedDto.prototype, 'to', BsDate);
+  declareType(RenamedDto.prototype, 'fy', FiscalYear);
+
+  const plain = { to_date: '2083-04-01', fiscal_year: '2083/84' };
+
+  it.each([true, false])(
+    'converts them (enableImplicitConversion: %s)',
+    async (enableImplicitConversion) => {
+      const pipe = new ValidationPipe({
+        transform: true,
+        transformOptions: { enableImplicitConversion },
+      });
+      const run = (query: object) =>
+        pipe.transform(query, {
+          type: 'query',
+          metatype: RenamedDto,
+        }) as Promise<RenamedDto>;
+
+      const dto = await run(plain);
+      expect(dto.to).toBeInstanceOf(BsDate);
+      expect(dto.to?.toString()).toBe('2083-04-01');
+      expect(dto.fy).toBeInstanceOf(FiscalYear);
+      expect(dto.fy?.label).toBe('2083/84');
+      // A bad value must be reported, not dropped as if it were missing.
+      await expect(run({ to_date: 'x' })).rejects.toThrow(BadRequestException);
+      await expect(run({ fiscal_year: 'x' })).rejects.toThrow(
+        BadRequestException,
+      );
+    },
+  );
+
+  it('serializes them under the exposed name', () => {
+    expect(instanceToPlain(plainToInstance(RenamedDto, plain))).toEqual(plain);
+  });
+});
+
 describe('ParseBsDatePipe', () => {
   it('parses a route or query value', () => {
     const date = new ParseBsDatePipe().transform('2083-04-01');
@@ -223,6 +273,7 @@ describe('isFiscalYear', () => {
   it('accepts fiscal year labels and FiscalYear values', () => {
     expect(isFiscalYear('2083/84')).toBe(true);
     expect(isFiscalYear('2083/2084')).toBe(true);
+    expect(isFiscalYear('२०८३/८४')).toBe(true);
     expect(isFiscalYear('2199/00')).toBe(true);
     expect(isFiscalYear(FiscalYear.of(2083))).toBe(true);
   });

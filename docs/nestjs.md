@@ -73,6 +73,7 @@ sales(@Query() query: SalesReportQueryDto) {
 - It works with `transformOptions: { enableImplicitConversion: true }`. That
   setting would otherwise try to convert the string to the `BsDate` type
   itself; `@ToBsDate()` reads the original input instead.
+- It works with fields renamed by `@Expose({ name: 'from_date' })`.
 - Give `@ToBsDate()` the same `pattern` as `@IsBsDate()` if you change it.
 
 Typing a property as `BsDate` without `@ToBsDate()` does not work: nothing

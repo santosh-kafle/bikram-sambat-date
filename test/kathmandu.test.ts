@@ -76,6 +76,14 @@ describe('Kathmandu date of an instant', () => {
     expect(() => BsDate.fromInstant(Number.NaN)).toThrow(InvalidDateError);
   });
 
+  it('rejects anything that is not an instant', () => {
+    for (const bad of ['2026-01-01', null, undefined, {}]) {
+      expect(() => BsDate.fromInstant(bad as never), String(bad)).toThrow(
+        InvalidDateError,
+      );
+    }
+  });
+
   it('honours strict mode', () => {
     expect(() =>
       BsDate.fromInstant(Date.UTC(2030, 6, 20), { strict: true }),

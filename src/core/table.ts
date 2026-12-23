@@ -16,7 +16,11 @@ import {
   MONTH_LENGTHS,
   UNCERTAIN_MONTH_STARTS,
 } from '../data/calendar.generated.js';
-import { DateOutOfRangeError, InvalidDateError } from '../errors.js';
+import {
+  DateOutOfRangeError,
+  InvalidDateError,
+  ProjectedDateError,
+} from '../errors.js';
 
 export { BS_LAST_PUBLISHED_YEAR, BS_MAX_YEAR, BS_MIN_YEAR };
 
@@ -81,6 +85,15 @@ function assertYearInRange(year: number): void {
   if (year < BS_MIN_YEAR || year > BS_MAX_YEAR) {
     throw new DateOutOfRangeError(
       `BS year ${year} is outside the supported range ${BS_MIN_YEAR}–${BS_MAX_YEAR}`,
+    );
+  }
+}
+
+/** Throws `ProjectedDateError` if `year` is projected. For strict mode. */
+export function assertPublishedYear(year: number): void {
+  if (year > BS_LAST_PUBLISHED_YEAR) {
+    throw new ProjectedDateError(
+      `${year} BS is projected; published calendars end with ${BS_LAST_PUBLISHED_YEAR}`,
     );
   }
 }
